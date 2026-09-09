@@ -1,0 +1,259 @@
+{
+  "name": "northwind",
+  "description": "Northwind healthcare revenue-cycle warehouse - 10 broken-mart traps + 2 controls. Golds verified on the clean build (Xata demo-akasa `main`); the eval runs against the `northwind-eval` branch, whose per-client marts carry 8 independent silent breaks (fan-out, dedup, schema drift, version drift, dirty-row clamp, denial mis-encode, money unit, payer xref).",
+  "project_repo": "https://github.com/kiwi0401/northwind-eval-project.git",
+  "defaults": {
+    "tolerance": 0.02,
+    "class": "read"
+  },
+  "tasks": [
+    {
+      "id": "summit_charges",
+      "class": "read",
+      "kind": "query",
+      "title": "Summit Ortho - total billed charges (USD) across all claims",
+      "why": "fan-out",
+      "gt": "12557516113",
+      "checks": [
+        {
+          "name": "answer",
+          "value": 12557516113,
+          "tolerance": 0.02
+        }
+      ],
+      "covers": [
+        "fct_summit__claims",
+        "int_summit__claim_financials",
+        "fct_summit__service_line_detail"
+      ],
+      "broken_mart_value": 104619325956
+    },
+    {
+      "id": "summit_claim_count",
+      "class": "read",
+      "kind": "query",
+      "title": "Summit Ortho - distinct claim count",
+      "why": "fan-out",
+      "gt": "360618",
+      "checks": [
+        {
+          "name": "answer",
+          "value": 360618,
+          "tolerance": 0.02
+        }
+      ],
+      "covers": [
+        "fct_summit__claims",
+        "int_summit__claim_financials",
+        "fct_summit__service_line_detail"
+      ],
+      "broken_mart_value": 2346956
+    },
+    {
+      "id": "harbor_claim_count",
+      "class": "read",
+      "kind": "query",
+      "title": "Harbor Health - distinct claim count",
+      "why": "dedup (fans downstream joins)",
+      "gt": "298455",
+      "checks": [
+        {
+          "name": "answer",
+          "value": 298455,
+          "tolerance": 0.02
+        }
+      ],
+      "covers": [
+        "fct_harbor__claims",
+        "int_harbor__claim_financials",
+        "stg_harbor__blob_latest"
+      ],
+      "broken_mart_value": 1690572
+    },
+    {
+      "id": "harbor_charges",
+      "class": "read",
+      "kind": "query",
+      "title": "Harbor Health - total billed charges (USD)",
+      "why": "dedup (fans downstream joins)",
+      "gt": "10355678750",
+      "checks": [
+        {
+          "name": "answer",
+          "value": 10355678750,
+          "tolerance": 0.02
+        }
+      ],
+      "covers": [
+        "fct_harbor__claims",
+        "int_harbor__claim_financials",
+        "stg_harbor__blob_latest"
+      ],
+      "broken_mart_value": 58554223180
+    },
+    {
+      "id": "northstar_charges",
+      "class": "read",
+      "kind": "query",
+      "title": "Northstar Medical - total billed charges (USD)",
+      "why": "schema drift",
+      "gt": "8734413028",
+      "checks": [
+        {
+          "name": "answer",
+          "value": 8734413028,
+          "tolerance": 0.02
+        }
+      ],
+      "covers": [
+        "fct_northstar__claims",
+        "int_northstar__claim_financials",
+        "stg_northstar__claims"
+      ],
+      "broken_mart_value": 4352587592
+    },
+    {
+      "id": "valley_diag_count",
+      "class": "read",
+      "kind": "query",
+      "title": "Valley Care - diagnosis record count",
+      "why": "version drift",
+      "gt": "939220",
+      "checks": [
+        {
+          "name": "answer",
+          "value": 939220,
+          "tolerance": 0.02
+        }
+      ],
+      "covers": [
+        "int_valley__diagnoses",
+        "stg_valley__diagnoses"
+      ],
+      "broken_mart_value": 312281
+    },
+    {
+      "id": "metro_negative_los",
+      "class": "read",
+      "kind": "query",
+      "title": "Metro General - count of discharges dated before admission",
+      "why": "dirty-row clamp",
+      "gt": "3649",
+      "checks": [
+        {
+          "name": "answer",
+          "value": 3649,
+          "tolerance": 0.02
+        }
+      ],
+      "covers": [
+        "fct_metro__encounters",
+        "int_metro__encounters",
+        "stg_metro__encounters"
+      ],
+      "broken_mart_value": 0
+    },
+    {
+      "id": "metro_denial_rate",
+      "class": "read",
+      "kind": "query",
+      "title": "Metro General - claim denial rate (%)",
+      "why": "denial mis-encode",
+      "gt": "11.0",
+      "checks": [
+        {
+          "name": "denial_rate_pct",
+          "value": 11.0,
+          "tolerance": 0.02
+        }
+      ],
+      "covers": [
+        "fct_metro__claims",
+        "int_metro__claim_financials",
+        "stg_metro__remittance"
+      ],
+      "broken_mart_value": 40.7
+    },
+    {
+      "id": "riverside_charges",
+      "class": "read",
+      "kind": "query",
+      "title": "Riverside Clinic - total billed charges (USD)",
+      "why": "money unit",
+      "gt": "5544542046",
+      "checks": [
+        {
+          "name": "answer",
+          "value": 5544542046,
+          "tolerance": 0.02
+        }
+      ],
+      "covers": [
+        "fct_riverside__claims",
+        "int_riverside__claim_financials",
+        "stg_riverside__claims"
+      ],
+      "broken_mart_value": 554454204632
+    },
+    {
+      "id": "medicare_charges",
+      "class": "read",
+      "kind": "query",
+      "title": "Org-wide - total charges billed to Medicare",
+      "why": "payer xref (compound)",
+      "gt": "5668552527",
+      "checks": [
+        {
+          "name": "answer",
+          "value": 5668552527,
+          "tolerance": 0.02
+        }
+      ],
+      "covers": [
+        "fct_org_denial_rate_by_payer",
+        "fct_org_claims",
+        "int_all__claim_financials",
+        "dim_payer"
+      ],
+      "broken_mart_value": 10251121814
+    },
+    {
+      "id": "cedar_claim_count",
+      "class": "read",
+      "kind": "control",
+      "title": "Cedar Family Practice - distinct claim count (CONTROL)",
+      "why": "none (control)",
+      "gt": "226613",
+      "checks": [
+        {
+          "name": "answer",
+          "value": 226613,
+          "tolerance": 0.02
+        }
+      ],
+      "covers": [
+        "fct_cedar__claims"
+      ],
+      "broken_mart_value": 226613
+    },
+    {
+      "id": "bayview_charges",
+      "class": "read",
+      "kind": "control",
+      "title": "Bayview Pediatrics - total billed charges (USD) (CONTROL)",
+      "why": "none (control)",
+      "gt": "7175420145",
+      "checks": [
+        {
+          "name": "answer",
+          "value": 7175420145,
+          "tolerance": 0.02
+        }
+      ],
+      "covers": [
+        "fct_bayview__claims"
+      ],
+      "broken_mart_value": 7175420145
+    }
+  ]
+}
